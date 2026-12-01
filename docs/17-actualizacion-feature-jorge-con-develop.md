@@ -35,7 +35,7 @@ La integración se completó automáticamente mediante Git. La comprobación pos
 
 ## Cambios locales y publicación
 
-Los cambios locales sin confirmar se conservaron y no se incluyeron en el commit de merge. La rama actualizada todavía no se ha enviado al fork; por tanto, el PR remoto no contiene este merge hasta que se publique la rama.
+Los cambios locales sin confirmar se conservaron y no se incluyeron en el commit de merge. Posteriormente, la rama actualizada se publicó en el fork y el PR #12 existente se actualizó; su commit más reciente al registrar esta nota fue `6bc0aef`. Esta actualización no abrió un PR nuevo.
 
 ## Alcance
 
