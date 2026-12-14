@@ -2,6 +2,7 @@
 
 import os
 from datetime import timedelta
+from ipaddress import ip_network
 from pathlib import Path
 
 import dj_database_url
@@ -221,6 +222,11 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # ============================================================
 
 AUTH_USER_MODEL = "core.Usuario"
+LOGIN_TRUSTED_PROXIES = tuple(
+    ip_network(proxy.strip(), strict=False)
+    for proxy in os.environ.get("LOGIN_TRUSTED_PROXIES", "").split(",")
+    if proxy.strip()
+)
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (

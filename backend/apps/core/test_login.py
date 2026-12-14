@@ -1,7 +1,10 @@
 """Pruebas del login con control de intentos fallidos."""
 
+from ipaddress import ip_network
+
 import pytest
 from django.core.cache import cache
+from django.test import override_settings
 from rest_framework.test import APIRequestFactory
 
 from backend.apps.core.login_views import LoginView
@@ -93,3 +96,24 @@ def test_successful_login_resets_counter(user):
     do_login("prueba", "clave-mala")
     do_login("prueba", "Clave-De-Prueba-123")
     assert LoginAttemptService("prueba", "127.0.0.1").register_failure() == 1
+
+
+def test_client_ip_ignores_forwarded_header_from_untrusted_peer():
+    request = APIRequestFactory().post(
+        "/login/",
+        REMOTE_ADDR="203.0.113.8",
+        HTTP_X_FORWARDED_FOR="198.51.100.10",
+    )
+
+    assert LoginView()._get_client_ip(request) == "203.0.113.8"
+
+
+@override_settings(LOGIN_TRUSTED_PROXIES=(ip_network("10.0.0.0/8"),))
+def test_client_ip_uses_forwarded_chain_from_trusted_proxy():
+    request = APIRequestFactory().post(
+        "/login/",
+        REMOTE_ADDR="10.2.3.4",
+        HTTP_X_FORWARDED_FOR="198.51.100.99, 192.0.2.10, 10.1.2.3",
+    )
+
+    assert LoginView()._get_client_ip(request) == "192.0.2.10"

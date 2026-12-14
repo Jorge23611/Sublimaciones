@@ -1,5 +1,8 @@
 """Vistas de autenticacion del modulo nucleo (core)."""
 
+from ipaddress import ip_address
+
+from django.conf import settings
 from rest_framework import status
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.response import Response
@@ -18,10 +21,34 @@ class LoginView(TokenObtainPairView):
         """Obtiene la direccion IP del cliente desde la peticion.
         Recibe el objeto request y retorna la IP como texto.
         """
+        remote_addr = request.META.get("REMOTE_ADDR", "").strip()
+        try:
+            remote_ip = ip_address(remote_addr)
+        except ValueError:
+            return remote_addr
+
+        trusted_proxies = settings.LOGIN_TRUSTED_PROXIES
+
+        def is_trusted(address):
+            return any(
+                address.version == network.version and address in network
+                for network in trusted_proxies
+            )
+
+        if not is_trusted(remote_ip):
+            return str(remote_ip)
+
         forwarded_for = request.META.get("HTTP_X_FORWARDED_FOR")
         if forwarded_for:
-            return forwarded_for.split(",")[0].strip()
-        return request.META.get("REMOTE_ADDR", "")
+            for candidate in reversed(forwarded_for.split(",")):
+                try:
+                    forwarded_ip = ip_address(candidate.strip())
+                except ValueError:
+                    continue
+                if not is_trusted(forwarded_ip):
+                    return str(forwarded_ip)
+
+        return str(remote_ip)
 
     def post(self, request, *args, **kwargs):
         """Valida las credenciales aplicando el bloqueo por intentos.
