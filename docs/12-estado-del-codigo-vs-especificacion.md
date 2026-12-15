@@ -7,8 +7,8 @@ tags:
   - especificacion
   - trazabilidad
 created: 2026-11-15
-updated: 2026-12-04
-version: 0.3
+updated: 2026-12-13
+version: 0.4
 ---
 
 # 12 Estado del código vs especificación
@@ -43,9 +43,9 @@ La base de datos está culminada y operativa para el arranque de los demás equi
 
 | Área | Equipo responsable | Pendiente |
 | --- | --- | --- |
-| **Backend (API y Servicios)** | Grupo de Backend | Implementar lógica de negocio en `services.py`, `permissions.py`, serializers, views y endpoints `/api/v1/` de los 11 módulos. |
-| **Frontend (SPA React)** | Grupo de Frontend | Conectar las 11 features de `frontend/src/features/` contra los endpoints reales de la API REST. |
-| **Pruebas de integración** | Backend / Gestión | Ejecutar `pytest` completo contra PostgreSQL (local o branch de prueba en Neon) conforme avancen los servicios y endpoints. |
+| **Backend (API y Servicios)** | Grupo de Backend | `core` (usuarios, perfil, contraseñas y locales), `catalog`, `inventory` y `hr` (trabajadores y asignaciones) están implementados y cubiertos por pruebas. `sales` (pedidos, facturación, clientes y cobros) y `production` (máquinas, operaciones, órdenes, pasos y consumos) quedaron completos y expuestos en `/api/v1/sales/` y `/api/v1/production/`; faltan los módulos `purchasing`, `pricing`, `documents` y `audit`. |
+| **Frontend (SPA React)** | Grupo de Frontend | Conectar las features de `frontend/src/features/` contra los endpoints reales de la API REST, incluyendo usuarios, perfil, locales y RRHH. El módulo de ventas del repositorio original ya está integrado con sus pantallas y datos de respaldo; falta repuntar `features/ventas/api/pedidosApi.js` de `/api/ventas` a `/api/v1/sales/` y mapear la forma real de los pedidos. |
+| **Pruebas de integración** | Backend / Gestión | Mantener `pytest` completo contra PostgreSQL local; la suite actual pasa con 560 pruebas y 10 subtests. |
 
 ## Referencias
 - [03 Requerimientos del sistema](03-requerimientos-del-sistema.md)
