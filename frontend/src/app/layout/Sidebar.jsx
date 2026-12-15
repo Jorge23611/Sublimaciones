@@ -16,15 +16,18 @@ import { cerrarSesion } from "../../services/auth";
 const MODULOS = [
   { id: "dashboard", texto: "Dashboard", icono: "inicio", ruta: "/" },
   { id: "ventas", texto: "Ventas", icono: "ventas", ruta: "/ventas", roles: ["gerente", "vendedor"] },
-  { id: "produccion", texto: "Producción", icono: "produccion", roles: ["gerente", "operario"] },
+  { id: "produccion", texto: "Producción", icono: "produccion", ruta: "/produccion/materia-prima", roles: ["gerente", "operario"] },
   { id: "inventario", texto: "Inventario", icono: "inventario", ruta: "/inventario", roles: ["gerente", "operario", "vendedor"] },
   { id: "compras", texto: "Compras", icono: "compras", roles: ["gerente"] },
-  { id: "catalogo", texto: "Catálogo", icono: "catalogo", roles: [] },
+  { id: "catalogo", texto: "Catálogo", icono: "catalogo", ruta: "/catalogo", roles: ["gerente", "operario", "vendedor"] },
   { id: "precios", texto: "Precios", icono: "precios", roles: ["gerente", "vendedor"] },
   { id: "documentos", texto: "Documentos", icono: "documentos", roles: ["gerente", "vendedor"] },
   { id: "reportes", texto: "Reportes", icono: "reportes", roles: ["gerente"] },
-  { id: "rrhh", texto: "Trabajadores", icono: "rrhh", roles: [] },
-  { id: "auditoria", texto: "Auditoría", icono: "auditoria", roles: [] },
+  { id: "usuarios", texto: "Usuarios", icono: "usuarios", ruta: "/usuarios", roles: ["admin"] },
+  { id: "locales", texto: "Locales", icono: "locales", ruta: "/locales", roles: ["admin"] },
+  { id: "rrhh", texto: "Trabajadores", icono: "rrhh", ruta: "/rrhh/trabajadores", roles: ["admin", "gerente"] },
+  { id: "auditoria", texto: "Auditoría", icono: "auditoria", ruta: "/auditoria/movimientos", roles: ["gerente", "operario"] },
+  { id: "perfil", texto: "Mi perfil", icono: "perfil", ruta: "/perfil" },
 ];
 
 const puedeVer = (modulo, rol) => !modulo.roles || rol === "admin" || modulo.roles.includes(rol);

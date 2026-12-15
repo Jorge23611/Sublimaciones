@@ -1,73 +1,125 @@
-import { useState } from "react";
+/**
+ * TopBar.jsx — Barra superior con el selector global de local.
+ *
+ * El local elegido aquí es el que consumen Inventario y Producción; Catálogo
+ * es global y no depende de él.
+ *
+ * - Usuarios globales (`es_global` o admin): pueden elegir cualquier local o
+ *   "Todos los locales".
+ * - Usuarios no globales: ven su local fijo como texto.
+ *
+ * La lista de locales sale de `resolverLocales()` (maestro `/core/locales/`
+ * con respaldo en inventario). El backend vuelve a acotar el alcance.
+ */
 
-const LOCALES = ["Local 1 — Principal", "Local 2 — Centro", "Local 3 — Taller"];
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
+import { useAuth } from "../../hooks/useAuth";
+import { useLocalActivo } from "../../hooks/useLocalActivo";
+import {
+  etiquetaLocal,
+  opcionesLocales,
+  ordenarLocales,
+  resolverLocales,
+} from "../../services/locales";
 
-function obtenerIniciales(nombre = "") {
-const partes = nombre.trim().split(/\s+/).filter(Boolean);
-if (partes.length === 0) return "US";
-if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
-return `${partes[0][0]}${partes[partes.length - 1][0]}`.toUpperCase();
-}
+const claseSelect =
+  "h-9 min-w-[190px] cursor-pointer rounded-campo border border-borde-fuerte bg-superficie px-3 text-sm text-texto " +
+  "transition-[border-color,box-shadow] duration-120 focus:outline-none focus:border-marca-foco focus:ring-1 focus:ring-marca-foco";
 
-export function TopBar({
-onAbrirMenu,
-usuarioNombre = "Juanito Perez",
-usuarioRol = "Operador",
-}) {
-const [localActual, setLocalActual] = useState(LOCALES[0]);
-const iniciales = obtenerIniciales(usuarioNombre);
+export function TopBar() {
+  const queryClient = useQueryClient();
+  const usuario = useAuth((s) => s.usuario);
+  const localId = useLocalActivo((s) => s.localId);
+  const setLocalId = useLocalActivo((s) => s.setLocalId);
 
-return (
-    <header className="flex h-16 shrink-0 items-center justify-between border-b border-borde bg-superficie px-4 sm:px-6">
-      {/* Botón hamburguesa solo en móvil y selector de local */}
-    <div className="flex items-center gap-3">
-        <button
-        type="button"
-        onClick={onAbrirMenu}
-        className="rounded-lg border border-borde p-2 text-texto-secundario hover:bg-chip lg:hidden"
-        aria-label="Abrir menú"
-        >
-        ☰
-        </button>
+  const esGlobal =
+    Boolean(usuario?.es_global) || usuario?.rol === "admin";
+  const localUsuario = usuario?.local_info?.nombre
+    ? etiquetaLocal(usuario.local_info)
+    : usuario?.local
+      ? `Local ${usuario.local}`
+      : "Sin local asignado";
 
-        <select
-        value={localActual}
-        onChange={(e) => setLocalActual(e.target.value)}
-        aria-label="Seleccionar local"
-        className="rounded-[var(--radius-campo)] border border-borde bg-superficie-suave px-3 py-1.5 text-sm font-medium text-texto focus:border-marca focus:outline-none"
-        >
-        {LOCALES.map((local) => (
-            <option key={local} value={local}>
-            {local}
-            </option>
-        ))}
-        </select>
+  const [locales, setLocales] = useState([]);
+
+  useEffect(() => {
+    let vigente = true;
+
+    if (!esGlobal) {
+      // oxlint-disable-next-line react/set-state-in-effect -- limpia la lista al fijar el local del usuario
+      setLocales([]);
+      /* Un usuario no global trabaja siempre en su propio local. */
+      setLocalId(usuario?.local ?? null);
+      return undefined;
+    }
+
+    resolverLocales()
+      .then((lista) => {
+        if (vigente) setLocales(ordenarLocales(lista));
+      })
+      .catch(() => {
+        if (vigente) setLocales([]);
+      });
+
+    return () => {
+      vigente = false;
+    };
+  }, [esGlobal, usuario?.local, setLocalId]);
+
+  const opciones = useMemo(() => opcionesLocales(locales), [locales]);
+
+  /* Si el local guardado dejó de existir, vuelve a "Todos". */
+  useEffect(() => {
+    if (!esGlobal || localId == null) return;
+    const existe = opciones.some(
+      (opcion) => String(opcion.valor) === String(localId)
+    );
+    if (!existe && opciones.length > 0) setLocalId(null);
+  }, [esGlobal, localId, opciones, setLocalId]);
+
+  /* Al cambiar el local activo, invalida las queries de inventario en caché. */
+  useEffect(() => {
+    queryClient.invalidateQueries({ queryKey: ["inventario"] });
+  }, [localId, queryClient]);
+
+  if (!usuario) return null;
+
+  return (
+    <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-borde pb-4">
+      <p className="text-xs font-medium tracking-[0.02em] text-texto-secundario uppercase">
+        Contexto de trabajo
+      </p>
+
+      {esGlobal ? (
+        <label className="flex items-center gap-2 text-sm text-texto-secundario">
+          <span className="whitespace-nowrap text-xs font-medium">
+            Local activo
+          </span>
+          <select
+            value={localId ?? ""}
+            onChange={(event) => setLocalId(event.target.value)}
+            className={claseSelect}
+            aria-label="Seleccionar local activo"
+          >
+            <option value="">Todos los locales</option>
+            {opciones.map((opcion) => (
+              <option key={opcion.valor} value={opcion.valor}>
+                {opcion.etiqueta}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : (
+        <p className="flex items-center gap-2 text-sm">
+          <span className="text-xs font-medium text-texto-secundario uppercase">
+            Local activo
+          </span>
+          <span className="rounded-campo bg-chip px-2.5 py-1 font-medium text-texto">
+            {localUsuario}
+          </span>
+        </p>
+      )}
     </div>
-
-      {/* Tasa del día y rol del usuario */}
-    <div className="flex items-center gap-4">
-        <div className="hidden items-center gap-1.5 rounded-full bg-marca-fondo px-3 py-1 text-xs font-medium text-marca sm:flex">
-        <span>Tasa BCV:</span>
-        <span className="font-semibold">Bs. 36.5 / USD</span>
-        </div>
-
-        <div className="flex items-center gap-2.5">
-        <div
-            title={usuarioNombre}
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-chip text-xs font-semibold text-marca"
-        >
-            {iniciales}
-        </div>
-        <div className="hidden flex-col leading-tight md:flex">
-            <span className="text-[11px] font-medium uppercase tracking-wider text-texto-secundario">
-            Rol
-            </span>
-            <span className="text-sm font-semibold text-texto">
-            {usuarioRol}
-            </span>
-        </div>
-        </div>
-    </div>
-    </header>
-);
+  );
 }
